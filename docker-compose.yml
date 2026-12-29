@@ -1,0 +1,22 @@
+services:
+  antigravity:
+    build: .
+    volumes:
+      - ${WORKSPACE_DIR:-.}:/workspace:rw
+      - antigravity-home:/home/devuser
+    environment:
+      CHROME_CDP_PORT: ${CHROME_CDP_PORT:-9222}
+      ANTIGRAVITY_DEVICE_NAME: ${ANTIGRAVITY_DEVICE_NAME:-antigravity-container}
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=unconfined
+    # Uncomment for rootless podman-compose to match host UID/GID on /workspace:
+    # userns_mode: "keep-id:uid=1000,gid=1000"
+    pids_limit: 1024
+    shm_size: 2gb
+    restart: unless-stopped
+
+volumes:
+  antigravity-home:
