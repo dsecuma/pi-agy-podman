@@ -11,11 +11,11 @@ ContainerName=antigravity
 UserNS=keep-id:uid=1000,gid=1000
 
 # Persistent workspace and user home (credentials, MCP config, Chrome profile).
-Volume=%h/workspace:/workspace:rw
+Volume=%h/workspace:/workspace:rw,z
 Volume=antigravity-home:/home/devuser
 
 Environment=CHROME_CDP_PORT=9222
-Environment=ANTIGRAVITY_DEVICE_NAME=antigravity-pi
+Environment=ANTIGRAVITY_DEVICE_NAME=antigravity-%H
 
 # Chromium runtime settings.
 ShmSize=2g
@@ -29,9 +29,9 @@ PidsLimit=1024
 [Service]
 Restart=on-failure
 RestartSec=5
-# Allow extra time for the one-time rootless keep-id UID mapping on microSD cards.
+# Allow extra time for the one-time rootless keep-id UID mapping (especially on microSD cards).
 TimeoutStartSec=900
-# Optional memory limits (recommended on 4 GB boards: MemoryHigh=3G, MemoryMax=3584M).
+# Optional memory limits (e.g., recommended on 4 GB hosts: MemoryHigh=3G, MemoryMax=3584M).
 # MemoryHigh=3G
 # MemoryMax=3584M
 

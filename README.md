@@ -2,7 +2,7 @@
 
 Self-contained headless container for running **Google Antigravity CLI (`agy`)** in **Remote Control** mode alongside **headless Google Chrome (CDP)** and **`chrome-devtools-mcp`**.
 
-Built on **Debian 13 (Trixie)** with native **`arm64`** (Raspberry Pi 5) and **`amd64`** support. The container exposes **zero inbound ports**: Remote Control connects outbound over encrypted WebRTC to **Antigravity Mobile** and [https://antigravity.google.com](https://antigravity.google.com).
+Built on **Debian 13 (Trixie)** with native **`x86_64` (`amd64`)** and **`arm64`** (Raspberry Pi 5) support using the exact same image definition, startup script, and Quadlet unit — the architecture, Chrome package, `agy` binary, and default device hostname are all resolved dynamically. The container exposes **zero inbound ports**: Remote Control connects outbound over encrypted WebRTC to **Antigravity Mobile** and [https://antigravity.google.com](https://antigravity.google.com).
 
 ## Architecture
 
@@ -15,16 +15,19 @@ Built on **Debian 13 (Trixie)** with native **`arm64`** (Raspberry Pi 5) and **`
 | `antigravity-home` volume | Persists `/home/devuser` (auth tokens, device name, MCP config, Chrome profile) |
 | `/workspace` bind mount | Host directory exposed to the agent |
 
-## Quick Start: Rootless Podman Quadlet (Raspberry Pi 5 / Linux)
+## Quick Start: Rootless Podman Quadlet (Linux x86_64 & arm64)
 
 ### Prerequisites
 
-- 64-bit Linux host (tested on Raspberry Pi OS Trixie `arm64`, 4 GB RAM+)
-- Rootless Podman 5 (`sudo apt-get update && sudo apt-get install -y podman`)
+- 64-bit Linux host (`x86_64` / `amd64` or `arm64`, 4 GB RAM+ recommended)
+- Rootless Podman 4.4+ / 5:
+  - Debian 13 (Trixie) / Ubuntu 24.04+ / Raspberry Pi OS Trixie: `sudo apt-get update && sudo apt-get install -y podman`
+  - Fedora / RHEL / Rocky / Alma: `sudo dnf install -y podman`
+  - Arch Linux: `sudo pacman -S podman`
 
 ### Deploy
 
-1. Build the native image:
+1. Build the native image (automatically detects `amd64` on `x86_64` or `arm64` on ARM64 for Debian, Chrome, and `agy`):
 
 ```bash
 podman build -t localhost/antigravity:latest .
@@ -38,8 +41,8 @@ cp quadlet/antigravity.container ~/.config/containers/systemd/antigravity.contai
 ```
 
    Edit `~/.config/containers/systemd/antigravity.container` to customize:
-   - `ANTIGRAVITY_DEVICE_NAME` — hostname displayed in Antigravity Mobile and on the web
-   - `MemoryHigh` / `MemoryMax` — uncomment on 4 GB boards (e.g., `3G` / `3584M`)
+   - `ANTIGRAVITY_DEVICE_NAME` — hostname displayed in Antigravity Mobile and on the web (defaults dynamically to `antigravity-%H`, using your host's hostname)
+   - `MemoryHigh` / `MemoryMax` — uncomment on 4 GB hosts (e.g., `3G` / `3584M`)
 
 3. Reload systemd, start the service, and keep it running across logouts and reboots:
 
@@ -87,7 +90,7 @@ When using rootless `podman-compose`, uncomment `userns_mode: "keep-id:uid=1000,
 
 | Variable / Mount | Default | Description |
 | --- | --- | --- |
-| `ANTIGRAVITY_DEVICE_NAME` | `antigravity-pi` (Quadlet) / `antigravity-container` (Compose) | Written to `userSettings.cliRemoteControlHostname` in `~/.gemini/config/config.json` |
+| `ANTIGRAVITY_DEVICE_NAME` | `antigravity-%H` (Quadlet, host hostname) / `antigravity-container` (Compose) | Written to `userSettings.cliRemoteControlHostname` in `~/.gemini/config/config.json` |
 | `CHROME_CDP_PORT` | `9222` | Loopback CDP port inside the container |
 | `WORKSPACE_DIR` | `.` (Compose) / `~/workspace` (Quadlet) | Host directory mounted to `/workspace` |
 | `antigravity-home` | named volume | Persists `/home/devuser` across rebuilds and restarts |
@@ -139,5 +142,7 @@ podman logs --tail 50 antigravity
 
 ### Notes
 
-- **First start on microSD cards**: rootless Podman with `UserNS=keep-id` runs `storage-chown-by-maps` once per newly built image to map UID ownership. On slow microSD storage this can take several minutes; `TimeoutStartSec=900` is configured in the Quadlet unit to accommodate it. Subsequent restarts are immediate.
+- **SELinux (`Fedora` / `RHEL` / `Rocky` / `Alma`)**: `Volume=%h/workspace:/workspace:rw,z` applies a shared SELinux label automatically on SELinux-enforcing hosts and is safely ignored on Debian/Ubuntu/Raspberry Pi OS/Arch.
+- **Subordinate UID/GID ranges on minimal Linux servers**: if `UserNS=keep-id` fails, verify `grep "^$USER:" /etc/subuid /etc/subgid` and allocate a range with `sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"`.
+- **First start on microSD cards**: rootless Podman with `UserNS=keep-id` runs `storage-chown-by-maps` once per newly built image to map UID ownership. On SSD/NVMe `x86_64` hosts this completes quickly, while on slow microSD storage it can take several minutes; `TimeoutStartSec=900` is configured in the Quadlet unit to accommodate it. Subsequent restarts are immediate.
 - **Chrome profile locks on restart**: `startup.sh` removes stale `SingletonLock`, `SingletonCookie`, and `SingletonSocket` files before starting Chrome so container recreation with a new hostname never blocks startup.

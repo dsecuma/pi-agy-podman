@@ -21,7 +21,7 @@ Core files:
 - Remote Control hostname: `agy` reads `userSettings.cliRemoteControlHostname` (not top-level `cliRemoteControlHostname`) in `/home/devuser/.gemini/config/config.json`.
 - Authentication: when unauthenticated, `startup.sh` polls `agy login --status` every 5s instead of exiting/crash-looping.
 - Quadlet startup: keep `TimeoutStartSec=900` so rootless `keep-id` UID mapping (`storage-chown-by-maps`) succeeds on first start on microSD storage.
-- Quadlet portability: use `%h` instead of hardcoded host paths, and do not run `systemctl --user enable` on generated Quadlet units.
+- Quadlet portability: use `%h` for host paths, `%H` for the default device hostname (`antigravity-%H`), `:rw,z` on `/workspace` for SELinux compatibility (no-op on non-SELinux distros), and do not run `systemctl --user enable` on generated Quadlet units.
 
 ## Checks
 
