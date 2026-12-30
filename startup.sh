@@ -37,14 +37,14 @@ if ! curl -fsS "http://127.0.0.1:${cdp_port}/json/version" >/dev/null 2>&1; then
   echo "ERROR: Headless Chrome CDP did not start on 127.0.0.1:${cdp_port}." >&2
   exit 1
 fi
-echo "Headless Chrome CDP ready on http://127.0.0.1:${cdp_port}"
+echo "Headless Chrome CDP ready on http://127.0.0.1:${cdp_port} ($(uname -m))"
 
 # Register Chrome DevTools MCP against the local CDP endpoint.
 agy mcp add chrome-devtools -- chrome-devtools-mcp --browserUrl "http://127.0.0.1:${cdp_port}"
 
 # Hold cleanly until the user completes the initial sign-in.
 if ! agy login --status >/dev/null 2>&1; then
-  echo "Waiting for Antigravity sign-in. Run: podman exec -it antigravity agy login --no-browser"
+  echo "Waiting for Antigravity sign-in. Run: podman exec -it antigravity agy login --no-browser (or: docker compose exec -it antigravity agy login --no-browser)"
   while ! agy login --status >/dev/null 2>&1; do
     if ! kill -0 "${chrome_pid}" 2>/dev/null; then
       echo "ERROR: Headless Chrome exited while waiting for sign-in." >&2

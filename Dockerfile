@@ -16,8 +16,12 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     npm \
     && rm -rf /var/lib/apt/lists/*
 
-# Google Chrome (multi-arch: arm64 and amd64)
-RUN install -m 0755 -d /etc/apt/keyrings \
+# Google Chrome (multi-arch: amd64 / x86_64 and arm64)
+RUN case "$(dpkg --print-architecture)" in \
+      amd64|arm64) ;; \
+      *) echo "Unsupported architecture: $(dpkg --print-architecture) (supported: amd64, arm64)" >&2; exit 1 ;; \
+    esac \
+    && install -m 0755 -d /etc/apt/keyrings \
     && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
        | gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg \
     && chmod 0644 /etc/apt/keyrings/google-chrome.gpg \
